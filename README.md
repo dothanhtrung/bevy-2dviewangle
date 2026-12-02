@@ -48,12 +48,12 @@ struct MyAssets {
 // Change the sprite sheet by sending event
 fn switch_sprite(
     mut actors: Query<(&mut View2dActor, Entity)>,
-    mut action_event: MessageWriter<ViewChanged>,
+    mut commands: Commands,
 ) {
     for (mut act, e) in actors.iter_mut() {
         act.action = ActionMyAssets::Idle.into(); // enum ActionMyAssets is generated from MyAssets
         act.angle = Angle::Right;
-        action_event.write(ViewChanged { entity: e });
+        commands.trigger(ViewChanged { entity: e });
     }
 }
 ```
@@ -94,7 +94,7 @@ Compatible Bevy Versions
 
 | bevy      | bevy_2dviewangle |
 |-----------|------------------|
-| 0.20      | 0.14             |
+| 0.20      | 0.14-0.15        |
 | 0.19      | 0.13             |
 | 0.18      | 0.12             |
 | 0.17      | 0.11-0.12        |

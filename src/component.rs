@@ -7,7 +7,6 @@ use bevy::prelude::{
     Entity,
     EntityEvent,
     Image,
-    Message,
     Reflect,
     ReflectComponent,
     Resource,
@@ -129,18 +128,18 @@ pub struct ActorSpriteSheets(HashMap<u64, HashMap<u64, AngleSpriteSheets>>);
 ///
 /// pub fn input(
 ///     mut actors: Query<(&mut View2dActor, Entity)>,
-///     mut action_event: MessageWriter<ViewChanged>,
+///     mut commands: Commands,
 /// ) {
 ///     for (mut act, e) in actors.iter_mut() {
 ///             act.action = ActionMyAssets::Idle.into();
 ///             act.angle = Angle::Left;
 ///             // Send event to change to sprite sheet to another view
-///             action_event.write(ViewChanged { entity: e });
+///             commands.trigger(ViewChanged { entity: e });
 ///         }
 ///     }
 /// }
 /// ```
-#[derive(Message)]
+#[derive(EntityEvent)]
 pub struct ViewChanged {
     pub entity: Entity,
 }

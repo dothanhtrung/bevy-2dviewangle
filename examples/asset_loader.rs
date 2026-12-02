@@ -86,7 +86,7 @@ fn setup(mut commands: Commands, mut animation2d: ResMut<ActorSpriteSheets>, my_
 pub fn input(
     kb_input: Res<ButtonInput<KeyCode>>,
     mut actors: Query<(&mut View2dActor, Entity)>,
-    mut action_event: MessageWriter<ViewChanged>,
+    mut commands: Commands,
 ) {
     for (mut act, e) in actors.iter_mut() {
         let mut action = act.action;
@@ -112,7 +112,7 @@ pub fn input(
             act.action = action;
             act.angle = direction;
             // Send event to change to sprite sheet to another view
-            action_event.write(ViewChanged { entity: e });
+            commands.trigger(ViewChanged { entity: e });
         }
     }
 }

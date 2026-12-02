@@ -1,16 +1,15 @@
 use bevy::prelude::*;
 use bevy::window::WindowResolution;
-use bevy_2dviewangle_macro::View2dCollection;
-use bevy_sprite3d::{
-    Sprite3d,
-    Sprite3dPlugin,
-};
-
 use bevy_2dviewangle::{
     ActorSpriteSheets,
     Angle,
     View2DAnglePluginAnyState,
     View2dActor,
+};
+use bevy_2dviewangle_macro::View2dCollection;
+use bevy_sprite3d::{
+    Sprite3d,
+    Sprite3dPlugin,
 };
 
 fn main() {
@@ -69,12 +68,7 @@ fn load_texture(
     animation2d.load_asset_loader(&my_assets);
 }
 
-fn setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-    mut view_changed: MessageWriter<ViewChanged>,
-) {
+fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<StandardMaterial>>) {
     // light
     commands.spawn((
         PointLight {
@@ -115,13 +109,13 @@ fn setup(
         ))
         .id();
 
-    view_changed.write(ViewChanged { entity });
+    commands.trigger(ViewChanged { entity });
 }
 
 pub fn input(
     kb_input: Res<ButtonInput<KeyCode>>,
     mut actors: Query<(&mut View2dActor, Entity)>,
-    mut action_event: MessageWriter<ViewChanged>,
+    mut commands: Commands,
 ) {
     for (mut act, e) in actors.iter_mut() {
         let mut action = act.action;
@@ -147,7 +141,7 @@ pub fn input(
             act.action = action;
             act.angle = direction;
             // Send event to change to sprite sheet to another view
-            action_event.write(ViewChanged { entity: e });
+            commands.trigger(ViewChanged { entity: e });
         }
     }
 }

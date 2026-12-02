@@ -16,12 +16,11 @@ use bevy::prelude::{
     States,
     Update,
     in_state,
-    on_message,
 };
 
 macro_rules! plugin_systems {
     () => {
-        (view_changed_event.run_if(on_message::<ViewChanged>), animated_timer)
+        (animated_timer)
     };
 }
 
@@ -42,8 +41,8 @@ where
 {
     fn build(&self, app: &mut App) {
         app.register_type::<View2dActor>()
-            .add_message::<ViewChanged>()
             .insert_resource(ActorSpriteSheets::default())
+            .add_observer(view_changed_event)
             .add_observer(animating);
         if self.states.is_empty() {
             app.add_systems(Update, plugin_systems!());
