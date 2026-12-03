@@ -7,7 +7,7 @@ pub use crate::component::*;
 use crate::system::{
     animated_timer,
     animating,
-    view_changed_event,
+    on_view_changed,
 };
 use bevy::prelude::{
     App,
@@ -42,7 +42,7 @@ where
     fn build(&self, app: &mut App) {
         app.register_type::<View2dActor>()
             .insert_resource(ActorSpriteSheets::default())
-            .add_observer(view_changed_event)
+            .add_observer(on_view_changed)
             .add_observer(animating);
         if self.states.is_empty() {
             app.add_systems(Update, plugin_systems!());

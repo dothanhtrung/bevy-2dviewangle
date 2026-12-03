@@ -64,20 +64,20 @@ fn setup(
     animation2d.load_asset_loader(&my_assets);
 
     commands.spawn(Camera2d);
-    commands.spawn((
-        Sprite {
-            image: my_assets.frog_idle_front.clone(),
-            texture_atlas: Some(TextureAtlas::from(my_assets.layout.clone())),
-            ..default()
-        },
-        Transform::from_scale(Vec3::splat(10.)),
-        // Specify actor for entity
-        View2dActor {
-            actor: ActorMyAssets::Frog.into(), // ActorMyAssets is created automatically
-            animation_timer: Some(Timer::from_seconds(0.25, TimerMode::Repeating)),
-            ..default()
-        },
-    ));
+
+    let entity = commands
+        .spawn((
+            Transform::from_scale(Vec3::splat(10.)),
+            // Specify actor for entity
+            View2dActor {
+                actor: ActorMyAssets::Frog.into(), // ActorMyAssets is created automatically
+                action: ActionMyAssets::Idle.into(),
+                animation_timer: Some(Timer::from_seconds(0.25, TimerMode::Repeating)),
+                ..default()
+            },
+        ))
+        .id();
+    commands.trigger(ViewChanged { entity });
 }
 
 pub fn input(

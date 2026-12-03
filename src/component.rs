@@ -84,14 +84,14 @@ pub enum Angle {
 }
 
 /// Sprite sheet for one angle, store image and atlas layout
-#[derive(Default, Clone)]
+#[derive(Default, Clone, Debug)]
 pub struct SpriteSheet {
     pub layout: Option<Handle<TextureAtlasLayout>>,
     pub image: Option<Handle<Image>>,
 }
 
 /// Map of Angle and its SpriteSheet
-#[derive(Default, Deref, DerefMut)]
+#[derive(Default, Deref, DerefMut, Debug)]
 pub struct AngleSpriteSheets(HashMap<Angle, SpriteSheet>);
 
 #[cfg_attr(feature = "serialize", derive(serde::Deserialize, serde::Serialize))]
@@ -101,7 +101,7 @@ pub enum Notification {
 }
 
 #[cfg_attr(feature = "serialize", derive(serde::Deserialize, serde::Serialize))]
-#[derive(Component, Reflect, Default, Clone)]
+#[derive(Component, Reflect, Clone)]
 #[reflect(Component)]
 #[require(Sprite)]
 pub struct View2dActor {
@@ -110,9 +110,22 @@ pub struct View2dActor {
     /// Next action when the last frame of the current action is done
     pub next_action: Vec<u64>,
     pub actor: u64,
-    pub flipped: bool,
     pub animation_timer: Option<Timer>,
     pub notify: Vec<Notification>,
+}
+
+impl Default for View2dActor {
+    fn default() -> Self {
+        let any_id = get_act_id("any");
+        Self {
+            angle: Angle::default(),
+            action: any_id,
+            next_action: Vec::new(),
+            actor: any_id,
+            animation_timer: None,
+            notify: Vec::new(),
+        }
+    }
 }
 
 /// The resource that stores every spritesheets. Organized by actor id and action id.

@@ -13,10 +13,10 @@ use crate::component::{
 use bevy::asset::Assets;
 use bevy::ecs::observer::On;
 use bevy::image::TextureAtlas;
+use bevy::platform::collections::HashMap;
 use bevy::prelude::{
     Commands,
     Entity,
-    MessageReader,
     Query,
     Res,
     Sprite,
@@ -27,72 +27,17 @@ use bevy::prelude::{
 /// Check on `ViewChanged` event and change to corresponding spritesheet.
 /// If spritesheet for an angle does not exist, it will try to flip the spritesheet of the opposite angle.
 /// If the opposite is not available, spritesheet will not change.
-pub(crate) fn view_changed_event(
+pub(crate) fn on_view_changed(
     trigger: On<ViewChanged>,
-    mut sprites: Query<(&mut View2dActor, &mut Sprite)>,
+    mut sprites: Query<(&View2dActor, &mut Sprite)>,
     animation2d: Res<ActorSpriteSheets>,
 ) {
-    if let Ok((mut view, mut sprite)) = sprites.get_mut(trigger.entity) {
-        let mut action = view.action;
-        let mut actor = view.actor;
-        let any = get_act_id("any");
-
-        let mut viewsprite = None;
-        for _actor in [&view.actor, &any] {
-            if let Some(actor_val) = animation2d.get(_actor) {
-                for _action in [&view.action, &any] {
-                    if let Some(action_val) = actor_val.get(_action) {
-                        viewsprite = action_val.get(&view.angle);
-                        actor = *_actor;
-                        action = *_action;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if view.flipped {
-            sprite.flip_x = false;
-            view.flipped = false;
-        }
-
-        // TODO: Clean code
-        if viewsprite.is_none() {
-            let Some(actor_val) = animation2d.get(&actor) else {
-                return;
-            };
-            let Some(action_val) = actor_val.get(&action) else {
-                return;
-            };
-            viewsprite = get_opposite_view(action_val, view.angle);
-            if viewsprite.is_some() {
-                sprite.flip_x = true;
-                view.flipped = true;
-            }
-        }
-        if viewsprite.is_none() {
-            let Some(actor_val) = animation2d.get(&actor) else {
-                return;
-            };
-            let Some(action_val) = actor_val.get(&action) else {
-                return;
-            };
-            viewsprite = action_val.get(&Angle::Any);
-            if viewsprite.is_none() {
-                viewsprite = get_opposite_view(&animation2d[&actor][&action], Angle::Any);
-                if viewsprite.is_some() {
-                    sprite.flip_x = true;
-                    view.flipped = true;
-                } else {
-                    return;
-                }
-            }
-        }
-
-        let Some(viewsprite) = viewsprite else {
+    if let Ok((view, mut sprite)) = sprites.get_mut(trigger.entity) {
+        let Some((viewsprite, is_flipped)) = find_in_actor(&animation2d, view.actor, view.action, view.angle) else {
             return;
         };
 
+        sprite.flip_x = is_flipped;
         if let Some(sprite_image) = viewsprite.image.as_ref() {
             sprite.image = sprite_image.clone();
             if let Some(atlas) = &mut sprite.texture_atlas {
@@ -106,18 +51,6 @@ pub(crate) fn view_changed_event(
                 });
             }
         }
-    }
-}
-
-fn get_opposite_view(texture: &AngleSpriteSheets, direction: Angle) -> Option<&SpriteSheet> {
-    match direction {
-        Angle::Left => texture.get(&Angle::Right),
-        Angle::Right => texture.get(&Angle::Left),
-        Angle::FrontLeft => texture.get(&Angle::FrontRight),
-        Angle::FrontRight => texture.get(&Angle::FrontLeft),
-        Angle::BackLeft => texture.get(&Angle::BackRight),
-        Angle::BackRight => texture.get(&Angle::BackLeft),
-        _ => None,
     }
 }
 
@@ -162,4 +95,43 @@ pub(crate) fn animating(
 
         atlas.index = (atlas.index + 1) % layout.textures.len();
     }
+}
+
+fn get_opposite_view(texture: &AngleSpriteSheets, direction: Angle) -> Option<&SpriteSheet> {
+    match direction {
+        Angle::Left => texture.get(&Angle::Right),
+        Angle::Right => texture.get(&Angle::Left),
+        Angle::FrontLeft => texture.get(&Angle::FrontRight),
+        Angle::FrontRight => texture.get(&Angle::FrontLeft),
+        Angle::BackLeft => texture.get(&Angle::BackRight),
+        Angle::BackRight => texture.get(&Angle::BackLeft),
+        _ => None,
+    }
+}
+
+/// Return spritesheet and is_flipped or not
+fn find_in_angle(angles: &AngleSpriteSheets, angle: Angle) -> Option<(&SpriteSheet, bool)> {
+    if let Some(spritesheet) = angles.get(&angle) {
+        Some((spritesheet, false))
+    } else if let Some(spritesheet) = get_opposite_view(angles, angle) {
+        Some((spritesheet, true))
+    } else if let Some(spritesheet) = angles.get(&Angle::Any) {
+        Some((spritesheet, false))
+    } else {
+        None
+    }
+}
+
+fn find_in_action(
+    actions: &HashMap<u64, AngleSpriteSheets>,
+    action: u64,
+    angle: Angle,
+) -> Option<(&SpriteSheet, bool)> {
+    let angles = if let Some(angles) = actions.get(&action) { angles } else { actions.get(&get_act_id("any"))? };
+    find_in_angle(angles, angle)
+}
+
+fn find_in_actor(actors: &ActorSpriteSheets, actor: u64, action: u64, angle: Angle) -> Option<(&SpriteSheet, bool)> {
+    let actions = if let Some(actions) = actors.get(&actor) { actions } else { actors.get(&get_act_id("any"))? };
+    find_in_action(actions, action, angle)
 }

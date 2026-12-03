@@ -103,6 +103,7 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials
             // Specify actor for entity
             View2dActor {
                 actor: ActorMyAssets::Frog.into(),
+                action: ActionMyAssets::Idle.into(),
                 animation_timer: Some(Timer::from_seconds(0.25, TimerMode::Repeating)),
                 ..default()
             },

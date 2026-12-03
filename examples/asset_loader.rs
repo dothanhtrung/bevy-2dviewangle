@@ -66,21 +66,21 @@ fn setup(mut commands: Commands, mut animation2d: ResMut<ActorSpriteSheets>, my_
     // Load into collection
     animation2d.load_asset_loader(my_assets.as_ref());
 
-    commands.spawn(Camera2d::default());
-    commands.spawn((
-        Sprite {
-            image: my_assets.idle_front.clone(),
-            texture_atlas: Some(TextureAtlas::from(my_assets.front_layout.clone())),
-            ..default()
-        },
-        Transform::from_scale(Vec3::splat(10.)),
-        // Specify actor for entity
-        View2dActor {
-            actor: ActorMyAssets::Frog.into(),
-            animation_timer: Some(Timer::from_seconds(0.25, TimerMode::Repeating)),
-            ..default()
-        },
-    ));
+    commands.spawn(Camera2d);
+
+    let entity = commands
+        .spawn((
+            Transform::from_scale(Vec3::splat(10.)),
+            // Specify actor for entity
+            View2dActor {
+                actor: ActorMyAssets::Frog.into(),
+                action: ActionMyAssets::Idle.into(),
+                animation_timer: Some(Timer::from_seconds(0.25, TimerMode::Repeating)),
+                ..default()
+            },
+        ))
+        .id();
+    commands.trigger(ViewChanged { entity });
 }
 
 pub fn input(
